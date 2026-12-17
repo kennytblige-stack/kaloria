@@ -1,0 +1,1767 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Kalória kalkulátor és étrend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#eaf6ec; --bg2:#dff1e2; --card:#ffffff; --card2:#f2faf3;
+    --ink:#173b28; --muted:#55705f; --line:#cfe6d4;
+    --accent:#2e9e63; --accent-deep:#1c6b42; --accent-soft:#cdeeda;
+    --accent-ink:#ffffff; --warn-bg:#fff4d6; --warn-ink:#7a5a00; --warn-line:#ecd28a;
+    --protein:#2e9e63; --carbs:#e0a526; --fat:#5b8dd9;
+    --shadow:0 10px 30px rgba(28,107,66,.10);
+    --radius:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e1f16; --bg2:#12291c; --card:#183325; --card2:#1c3a2a;
+      --ink:#e6f5ea; --muted:#a7c6b0; --line:#2a4d38;
+      --accent:#4cc07e; --accent-deep:#8fe0b2; --accent-soft:#234c35;
+      --accent-ink:#0c2416; --warn-bg:#3a3010; --warn-ink:#f2d98c; --warn-line:#6b5a1e;
+      --protein:#4cc07e; --carbs:#eec25a; --fat:#8ab4ec;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:linear-gradient(180deg,var(--bg2),var(--bg) 340px);
+    color:var(--ink); line-height:1.5;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+  h1{font-size:clamp(1.55rem,4.5vw,2.3rem);font-weight:900;line-height:1.15;margin:6px 0 8px;letter-spacing:-.01em}
+  h2{font-size:1.3rem;font-weight:900;margin:0 0 4px}
+  h3{font-size:1.02rem;font-weight:900;margin:0}
+  p{margin:0}
+  .lead{color:var(--muted);max-width:62ch;font-weight:600}
+  section{margin-top:26px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .grid{display:grid;gap:16px}
+  @media(min-width:920px){.grid.calc{grid-template-columns:1.05fr .95fr;align-items:start}}
+  .field{margin-top:16px}
+  .field:first-child{margin-top:0}
+  .field label,.field .flabel{display:block;font-weight:800;margin-bottom:8px}
+  .hint{color:var(--muted);font-size:.88rem;font-weight:600}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg button{
+    flex:1 1 auto;min-height:48px;padding:10px 12px;border-radius:14px;cursor:pointer;
+    border:2px solid var(--line);background:var(--card2);color:var(--ink);
+    font:inherit;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;
+    transition:border-color .15s,background .15s;
+  }
+  .seg button svg{width:20px;height:20px;flex:none}
+  .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .seg button:focus-visible,.daybtn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visible{
+    outline:3px solid var(--accent-soft);outline-offset:2px;
+  }
+  .slider-row{display:flex;align-items:center;gap:14px}
+  input[type="range"]{flex:1;accent-color:var(--accent);height:36px;margin:0;min-width:0}
+  .numbox{display:flex;align-items:center;gap:6px;flex:none}
+  .numbox input{
+    width:76px;min-height:44px;padding:8px 10px;border-radius:12px;text-align:right;
+    border:2px solid var(--line);background:var(--card2);color:var(--ink);
+    font:inherit;font-weight:900;font-size:1.05rem;
+  }
+  .numbox .unit{font-weight:800;color:var(--muted);min-width:28px}
+  select,input[type="url"]{
+    width:100%;min-height:48px;padding:10px 12px;border-radius:12px;
+    border:2px solid var(--line);background:var(--card2);color:var(--ink);
+    font:inherit;font-weight:700;
+  }
+  .two{display:grid;gap:16px}
+  @media(min-width:560px){.two{grid-template-columns:1fr 1fr}}
+  /* Results */
+  .maint{text-align:center;padding:6px 0 2px}
+  .maint .big{font-size:clamp(2.4rem,7vw,3.4rem);font-weight:900;line-height:1;color:var(--accent-deep)}
+  .maint .cap{font-weight:800;color:var(--muted);margin-top:4px}
+  .daycards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  .daycard{
+    border:2px solid var(--line);background:var(--card2);border-radius:16px;padding:14px;
+    text-align:center;cursor:pointer;font:inherit;color:var(--ink);min-height:44px;width:100%;
+  }
+  .daycard .t{font-weight:900;display:flex;align-items:center;justify-content:center;gap:6px}
+  .daycard .t svg{width:18px;height:18px}
+  .daycard .v{font-size:1.7rem;font-weight:900;line-height:1.15}
+  .daycard .u{color:var(--muted);font-weight:700;font-size:.85rem}
+  .daycard[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+  .macros{margin-top:18px;display:grid;gap:12px}
+  .macro .mrow{display:flex;justify-content:space-between;font-weight:800;gap:10px}
+  .macro .mrow span:last-child{white-space:nowrap}
+  .bar{height:12px;border-radius:99px;background:var(--accent-soft);overflow:hidden;margin-top:4px}
+  .bar i{display:block;height:100%;border-radius:99px;transition:width .35s ease}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+  .stat{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+  .stat .v{font-weight:900;font-size:1.12rem;line-height:1.25}
+  .stat .k{color:var(--muted);font-weight:700;font-size:.8rem}
+  @media(max-width:480px){.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}}
+  .warn{margin-top:14px;background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);
+    border-radius:14px;padding:12px 14px;font-weight:700;display:none}
+  .warn.show{display:block}
+  .note{margin-top:14px;color:var(--muted);font-size:.9rem;font-weight:600}
+  /* Week strip */
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+  .daybtn{
+    min-height:58px;border-radius:14px;border:2px solid var(--line);background:var(--card2);
+    color:var(--ink);font:inherit;cursor:pointer;padding:6px 2px;text-align:center;
+  }
+  .daybtn .d{display:block;font-weight:900}
+  .daybtn .s{display:block;font-size:.72rem;font-weight:800;color:var(--muted);line-height:1.2}
+  .daybtn.training{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .daybtn.training .s{color:var(--accent-ink);opacity:.85}
+  /* Meals */
+  .meals{display:grid;gap:14px;margin-top:16px}
+  @media(min-width:720px){.meals{grid-template-columns:1fr 1fr}}
+  .meal{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+  .meal .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .meal .when{color:var(--accent-deep);font-weight:900;font-size:.85rem}
+  .meal .kcal{flex:none;background:var(--accent-soft);color:var(--accent-deep);font-weight:900;
+    border-radius:99px;padding:4px 12px;white-space:nowrap}
+  .meal ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px}
+  .meal li{display:flex;justify-content:space-between;gap:14px;font-weight:600}
+  .meal li b{white-space:nowrap;font-weight:900}
+  .meal .foot{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);
+    color:var(--muted);font-weight:700;font-size:.9rem;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .totalbar{margin-top:16px;background:var(--accent);color:var(--accent-ink);border-radius:16px;
+    padding:14px 18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:900}
+  .tips{display:grid;gap:12px;margin-top:16px}
+  @media(min-width:720px){.tips{grid-template-columns:repeat(3,1fr)}}
+  .tip{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:16px;font-weight:600}
+  .tip h3{margin-bottom:6px;color:var(--accent-deep)}
+  /* Embed */
+  textarea{
+    width:100%;min-height:96px;padding:12px;border-radius:12px;resize:vertical;
+    border:2px solid var(--line);background:var(--card2);color:var(--ink);
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem;line-height:1.45;
+  }
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .btn{
+    min-height:48px;padding:10px 20px;border-radius:14px;border:2px solid var(--accent);
+    background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:900;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn.ghost{background:transparent;color:var(--accent-deep)}
+  .btn svg{width:19px;height:19px}
+  .saved{color:var(--muted);font-weight:700;font-size:.88rem;margin-top:10px}
+  /* Ételnapló */
+  .diary-nav{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+  .diary-nav .datebox{flex:1;text-align:center;min-width:0}
+  @media(max-width:560px){
+    .diary-nav{gap:6px}
+    .diary-nav .iconbtn{min-width:44px;padding:8px 10px}
+    .diary-nav .datebox .d1{font-size:.98rem}
+  }
+  .diary-nav .datebox .d1{font-weight:900;font-size:1.08rem}
+  .diary-nav .datebox .d2{color:var(--muted);font-weight:700;font-size:.85rem}
+  .iconbtn{min-width:48px;min-height:48px;border-radius:14px;border:2px solid var(--line);
+    background:var(--card2);color:var(--ink);font:inherit;font-weight:900;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;padding:8px 14px}
+  .iconbtn svg{width:20px;height:20px}
+  .diary-sum{display:grid;gap:18px;margin-top:18px;align-items:center}
+  @media(min-width:720px){.diary-sum{grid-template-columns:auto 1fr 1fr}}
+  .ringbox{text-align:center}
+  .ring{position:relative;width:168px;height:168px;margin:0 auto}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .center{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:0}
+  .ring .remain{font-size:2rem;font-weight:900;line-height:1;color:var(--accent-deep)}
+  .ring .remain.over{color:#c0392b}
+  @media (prefers-color-scheme: dark){.ring .remain.over{color:#ff9d8a}}
+  .ring .cap{font-weight:800;color:var(--muted);font-size:.82rem}
+  .ring .sub{font-weight:700;color:var(--muted);font-size:.82rem;margin-top:4px}
+  .water .glasses{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+  .glass{width:22px;height:30px;border:2px solid var(--line);border-radius:4px 4px 8px 8px;
+    background:var(--card2);position:relative;overflow:hidden}
+  .glass i{position:absolute;left:0;right:0;bottom:0;background:var(--fat);display:block}
+  .waterbtns{display:flex;gap:8px;flex-wrap:wrap}
+  .meal-sec{margin-top:14px}
+  .meal-sec .head{display:flex;align-items:center;gap:10px}
+  .meal-sec .head svg{width:22px;height:22px;color:var(--accent-deep);flex:none}
+  .meal-sec .head .grow{flex:1;min-width:0}
+  .meal-sec .head .sub{color:var(--muted);font-weight:700;font-size:.85rem}
+  .addbtn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--accent);
+    background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:900;cursor:pointer;flex:none}
+  .entries{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+  .entry{display:flex;align-items:center;gap:10px;background:var(--card2);
+    border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 14px}
+  .entry .main{flex:1;min-width:0;background:none;border:0;font:inherit;color:var(--ink);
+    text-align:left;cursor:pointer;padding:4px 0;min-height:44px}
+  .entry .nm{font-weight:800;display:block;overflow-wrap:anywhere}
+  .entry .dt{color:var(--muted);font-weight:700;font-size:.85rem;display:block}
+  .entry .kc{font-weight:900;white-space:nowrap}
+  .entry .del{min-width:44px;min-height:44px;border-radius:12px;border:0;background:transparent;
+    color:var(--muted);font-size:1.25rem;cursor:pointer;flex:none}
+  .empty{color:var(--muted);font-weight:600;margin-top:10px}
+  /* Hozzáadás panel */
+  .sheet-backdrop{position:fixed;inset:0;background:rgba(10,30,18,.55);z-index:50;
+    display:flex;align-items:flex-end;justify-content:center;padding:0}
+  .sheet-backdrop[hidden]{display:none}
+  .sheet{background:var(--card);color:var(--ink);width:100%;max-width:640px;max-height:92dvh;
+    overflow-y:auto;border-radius:22px 22px 0 0;padding:20px 18px;
+    padding-bottom:max(20px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  @media(min-width:720px){.sheet-backdrop{align-items:center;padding:20px}
+    .sheet{border-radius:22px}}
+  .sheet .top{display:flex;align-items:center;gap:12px}
+  .sheet .top h3{flex:1;font-size:1.15rem}
+  .sheet .seg{margin-top:14px}
+  .sheet .seg button{min-height:44px;padding:8px 6px;font-size:.92rem}
+  .tab-panel{margin-top:16px}
+  .tab-panel[hidden]{display:none}
+  .searchrow{display:flex;gap:8px}
+  .searchrow input{flex:1;min-width:0}
+  input[type="text"],input[type="search"],input[type="number"].plain{
+    min-height:48px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);
+    background:var(--card2);color:var(--ink);font:inherit;font-weight:700;width:100%}
+  .results{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+  .results li{display:flex;gap:8px;align-items:stretch}
+  .results button{text-align:left;background:var(--card2);border:1px solid var(--line);
+    border-radius:14px;padding:10px 14px;font:inherit;color:var(--ink);cursor:pointer;min-height:48px}
+  .results li>button:first-child{flex:1;min-width:0}
+  .results .forget{flex:none;width:48px;text-align:center;color:var(--muted);
+    font-size:1.2rem;padding:10px 0}
+  .results .rn{font-weight:800;display:block;overflow-wrap:anywhere}
+  .results .rd{color:var(--muted);font-weight:700;font-size:.85rem;display:block}
+  .tag{display:inline-block;background:var(--accent-soft);color:var(--accent-deep);
+    border-radius:99px;padding:1px 8px;font-size:.72rem;font-weight:900;
+    vertical-align:2px;margin-left:6px;white-space:nowrap}
+  .res-head{font-weight:900;margin-top:16px;color:var(--accent-deep)}
+  .status{color:var(--muted);font-weight:700;margin-top:10px}
+  .status.err{color:#c0392b}
+  @media (prefers-color-scheme: dark){.status.err{color:#ff9d8a}}
+  .picked{margin-top:18px;background:var(--accent-soft);border-radius:16px;padding:16px}
+  .picked[hidden]{display:none}
+  .picked .pn{font-weight:900;font-size:1.05rem;overflow-wrap:anywhere}
+  .picked .pd{color:var(--muted);font-weight:700;font-size:.88rem}
+  .amountrow{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .amountrow input.plain{width:110px;flex:none;text-align:right}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{min-height:40px;padding:6px 12px;border-radius:99px;border:2px solid var(--line);
+    background:var(--card);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
+  .picked .calc{font-weight:900;margin-top:12px}
+  .picked .btn{width:100%;justify-content:center;margin-top:12px}
+  .manual-grid{display:grid;gap:12px}
+  @media(min-width:560px){.manual-grid{grid-template-columns:1fr 1fr}
+    .manual-grid .wide{grid-column:1/-1}}
+  .manual-grid label{font-weight:800;display:block;margin-bottom:6px}
+  video.scan{width:100%;border-radius:16px;background:#000;aspect-ratio:4/3;object-fit:cover}
+  .scanwrap[hidden]{display:none}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .bar i{transition:none}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Mennyit egyél a célodhoz?</h1>
+  <p class="lead">Add meg az adataidat és a célodat — izmosodás, fogyás vagy súlytartás —, a kalkulátor megmondja a napi kalóriacélodat, az ételnaplóba beírhatod, mit ettél, és mintaétrendet is kapsz hozzá.</p>
+
+  <!-- ============ KALKULÁTOR ============ -->
+  <section aria-labelledby="calc-h">
+    <h2 id="calc-h">Kalória kalkulátor</h2>
+    <p class="hint">Minden változtatás azonnal újraszámol, és elmentődik ebben a böngészőben.</p>
+    <div class="grid calc" style="margin-top:14px">
+      <div class="card">
+        <div class="field">
+          <span class="flabel" id="goal-label">Mi a célod?</span>
+          <div class="seg" role="group" aria-labelledby="goal-label" id="goal-seg">
+            <button type="button" data-goal="muscle" aria-pressed="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>
+              Izmosodni</button>
+            <button type="button" data-goal="loss" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5l6 6 4-4 6 6"/><path d="M20 9v4h-4"/></svg>
+              Fogyni</button>
+            <button type="button" data-goal="maintain" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16"/><path d="M4 7h16M4 17h16" opacity=".45"/></svg>
+              Súlyt tartani</button>
+          </div>
+        </div>
+
+        <div class="two">
+          <div class="field">
+            <label for="weight">Jelenlegi súlyod</label>
+            <div class="slider-row">
+              <input type="range" id="weight-range" min="40" max="160" step="0.5" value="66" aria-label="Jelenlegi súly csúszka" />
+              <span class="numbox"><input type="number" id="weight" min="30" max="250" step="0.5" value="66" inputmode="decimal" /><span class="unit">kg</span></span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="target">Célsúlyod</label>
+            <div class="slider-row">
+              <input type="range" id="target-range" min="40" max="160" step="0.5" value="70" aria-label="Célsúly csúszka" />
+              <span class="numbox"><input type="number" id="target" min="30" max="250" step="0.5" value="70" inputmode="decimal" /><span class="unit">kg</span></span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="height">Magasságod</label>
+            <div class="slider-row">
+              <input type="range" id="height-range" min="130" max="220" step="1" value="170" aria-label="Magasság csúszka" />
+              <span class="numbox"><input type="number" id="height" min="100" max="250" step="1" value="170" inputmode="numeric" /><span class="unit">cm</span></span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="age">Korod</label>
+            <div class="slider-row">
+              <input type="range" id="age-range" min="14" max="90" step="1" value="32" aria-label="Kor csúszka" />
+              <span class="numbox"><input type="number" id="age" min="10" max="110" step="1" value="32" inputmode="numeric" /><span class="unit">év</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="flabel" id="sex-label">Nem</span>
+          <div class="seg" role="group" aria-labelledby="sex-label" id="sex-seg">
+            <button type="button" data-sex="male" aria-pressed="true">Férfi</button>
+            <button type="button" data-sex="female" aria-pressed="false">Nő</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="activity">Aktivitási szint</label>
+          <select id="activity">
+            <option value="1.2">Ülő életmód — alig mozgok</option>
+            <option value="1.375">Könnyű — heti 1–3 edzés</option>
+            <option value="1.55">Közepes — heti 3–5 edzés</option>
+            <option value="1.725" selected>Aktív — heti 5–6 edzés / fizikai munka</option>
+            <option value="1.9">Nagyon aktív — napi edzés, nehéz fizikai munka</option>
+          </select>
+        </div>
+
+        <div class="field" id="pace-field">
+          <span class="flabel" id="pace-label">Milyen ütemben?</span>
+          <div class="seg" role="group" aria-labelledby="pace-label" id="pace-seg">
+            <button type="button" data-pace="0" aria-pressed="false">Lassú</button>
+            <button type="button" data-pace="1" aria-pressed="true">Közepes</button>
+            <button type="button" data-pace="2" aria-pressed="false">Gyors</button>
+          </div>
+          <p class="hint" id="pace-hint" style="margin-top:8px"></p>
+        </div>
+      </div>
+
+      <div class="card" aria-live="polite">
+        <div class="maint">
+          <div class="big" id="maint-kcal">–</div>
+          <div class="cap">kcal / nap a súlyod fenntartásához</div>
+          <p class="hint" id="bmr-line"></p>
+        </div>
+
+        <div class="daycards">
+          <button type="button" class="daycard" id="card-training" aria-pressed="true">
+            <span class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>Edzős nap</span>
+            <span class="v" id="training-kcal">–</span>
+            <span class="u">kcal / nap</span>
+          </button>
+          <button type="button" class="daycard" id="card-rest" aria-pressed="false">
+            <span class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13A8.5 8.5 0 1 1 11 4a7 7 0 0 0 9 9z"/></svg>Pihenőnap</span>
+            <span class="v" id="rest-kcal">–</span>
+            <span class="u">kcal / nap</span>
+          </button>
+        </div>
+        <p class="hint" style="text-align:center;margin-top:8px">Koppints a napra, hogy ahhoz lásd a makrókat és az étrendet.</p>
+
+        <div class="macros" id="macros"></div>
+
+        <div class="stats">
+          <div class="stat"><div class="v" id="stat-rate">–</div><div class="k">várható ütem</div></div>
+          <div class="stat"><div class="v" id="stat-time">–</div><div class="k">a célsúlyig</div></div>
+          <div class="stat"><div class="v" id="stat-bmi">–</div><div class="k">BMI jelenleg</div></div>
+        </div>
+
+        <div class="warn" id="warn" role="alert"></div>
+        <p class="note" id="result-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ÉTELNAPLÓ ============ -->
+  <section aria-labelledby="diary-h" id="diary">
+    <h2 id="diary-h">Ételnapló</h2>
+    <p class="hint">Írd be, mit ettél — kereséssel, vonalkóddal vagy kézzel —, és látod, mennyi kalória és makró fér még bele a kalkulátor által számolt napi célodba. Amit egyszer megkerestél, arra emlékezünk: gépeléskor felajánljuk, ismert vonalkódnál pedig nem kell újra az interneten keresni. A napló és az emlékezett ételek ebben a böngészőben mentődnek.</p>
+
+    <div class="card" style="margin-top:14px">
+      <div class="diary-nav">
+        <button type="button" class="iconbtn" id="diary-prev" aria-label="Előző nap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="datebox">
+          <div class="d1" id="diary-date">–</div>
+          <div class="d2" id="diary-date-sub"></div>
+        </div>
+        <button type="button" class="iconbtn" id="diary-today">Ma</button>
+        <button type="button" class="iconbtn" id="diary-next" aria-label="Következő nap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+
+      <div class="seg" role="group" aria-label="A nap típusa az ételnaplóban" id="diary-day-seg" style="margin-top:14px">
+        <button type="button" data-dday="training" aria-pressed="true">Edzős nap</button>
+        <button type="button" data-dday="rest" aria-pressed="false">Pihenőnap</button>
+      </div>
+
+      <div class="diary-sum">
+        <div class="ringbox">
+          <div class="ring" role="img" id="ring-img" aria-label="">
+            <svg width="168" height="168" viewBox="0 0 168 168" aria-hidden="true">
+              <circle cx="84" cy="84" r="74" fill="none" stroke="var(--accent-soft)" stroke-width="14"/>
+              <circle id="ring-arc" cx="84" cy="84" r="74" fill="none" stroke="var(--accent)"
+                stroke-width="14" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465"/>
+            </svg>
+            <div class="center">
+              <div class="remain" id="ring-remain">–</div>
+              <div class="cap" id="ring-cap">kcal maradt</div>
+              <div class="sub" id="ring-sub"></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h3>Makrók ma</h3>
+          <div class="macros" id="diary-macros" style="margin-top:10px"></div>
+        </div>
+        <div class="water">
+          <h3>Vízivás</h3>
+          <p class="hint" id="water-label"></p>
+          <div class="glasses" id="water-glasses" aria-hidden="true"></div>
+          <div class="waterbtns">
+            <button type="button" class="btn ghost" id="water-minus">− 250 ml</button>
+            <button type="button" class="btn" id="water-plus">+ 250 ml</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="meal-sections"></div>
+  </section>
+
+  <!-- ============ HÉT + ÉTREND ============ -->
+  <section aria-labelledby="diet-h">
+    <h2 id="diet-h">Étrend: <span id="diet-day-name">edzős nap</span></h2>
+    <p class="hint">A mintaétrend adagjai a fent számolt napi kalóriádhoz igazodnak. A fehérje mindkét napon ugyanannyi — edzős napon a szénhidrátból eszel többet.</p>
+
+    <div class="card" style="margin-top:14px">
+      <h3>A heted</h3>
+      <p class="hint">Koppints egy napra, hogy edzős és pihenőnap között válts. Így számoljuk a heti átlagot és a célsúlyig hátralévő időt.</p>
+      <div class="week" id="week"></div>
+      <p class="note" id="week-summary"></p>
+    </div>
+
+    <div class="seg" role="group" aria-label="Étrend nap típusa" id="day-seg" style="margin-top:16px">
+      <button type="button" data-day="training" aria-pressed="true">Edzős napi étrend</button>
+      <button type="button" data-day="rest" aria-pressed="false">Pihenőnapi étrend</button>
+    </div>
+
+    <div class="meals" id="meals"></div>
+    <div class="totalbar" id="meal-total"></div>
+
+    <div class="tips">
+      <div class="tip"><h3>Fehérje minden étkezésnél</h3><p>A napi fehérjecél a minimum. Ha egy étkezésnél kevesebb jut, pótold túróval, görög joghurttal vagy egy fehérjeturmixszal.</p></div>
+      <div class="tip"><h3>Mérj hetente egyszer</h3><p>Reggel, ébredés után, evés előtt mérj súlyt (és derékbőséget). A napi ingadozás normális, a heti trend számít.</p></div>
+      <div class="tip"><h3>Igazíts, ha áll a súly</h3><p>Ha két hétig nem mozdul a súlyod a cél felé, emelj vagy csökkents kb. 150 kcal-t naponta, főleg szénhidrátból.</p></div>
+    </div>
+    <p class="note">Az értékek becslések (Mifflin–St Jeor képlet alapján), nem helyettesítik az orvosi vagy dietetikusi tanácsot. A csirke cserélhető pulykára, a marha sovány sertésre, a rizs burgonyára vagy tésztára — a kalória nagyjából maradjon.</p>
+  </section>
+
+  <!-- ============ BEÁGYAZÁS ============ -->
+  <section aria-labelledby="embed-h">
+    <h2 id="embed-h">Beágyazás weboldalba</h2>
+    <p class="hint">Ez az oldal — kalkulátor, ételnapló és étrend együtt — egyetlen HTML fájl: letöltheted és feltöltheted a saját tárhelyedre, majd iframe-mel beillesztheted bármelyik weboldalba. A beállítások és az ételnapló a látogató böngészőjében mentődnek, a vonalkód kamerás olvasásához a beágyazó kód már tartalmazza a kameraengedélyt.</p>
+    <div class="card" style="margin-top:14px">
+      <div class="field" style="margin-top:0">
+        <label for="embed-url">A feltöltött fájl címe</label>
+        <input type="url" id="embed-url" value="https://a-te-weboldalad.hu/kaloria-kalkulator.html" spellcheck="false" />
+      </div>
+      <div class="field">
+        <label for="embed-code">Beágyazó kód</label>
+        <textarea id="embed-code" readonly spellcheck="false"></textarea>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="btn" id="download-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
+          HTML fájl letöltése</button>
+        <button type="button" class="btn ghost" id="copy-btn">Beágyazó kód másolása</button>
+        <button type="button" class="btn ghost" id="reset-btn">Beállítások visszaállítása</button>
+      </div>
+      <p class="saved" id="embed-msg" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+
+<!-- ============ ÉTEL HOZZÁADÁSA ============ -->
+<div class="sheet-backdrop" id="add-backdrop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="add-title">
+    <div class="top">
+      <h3 id="add-title">Étel hozzáadása</h3>
+      <button type="button" class="iconbtn" id="add-close" aria-label="Bezárás">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+
+    <div class="seg" role="group" aria-label="Melyik étkezéshez" id="add-meal-seg">
+      <button type="button" data-meal="reggeli" aria-pressed="true">Reggeli</button>
+      <button type="button" data-meal="ebed" aria-pressed="false">Ebéd</button>
+      <button type="button" data-meal="vacsora" aria-pressed="false">Vacsora</button>
+      <button type="button" data-meal="nasi" aria-pressed="false">Nasi</button>
+    </div>
+
+    <div class="seg" role="group" aria-label="Hozzáadás módja" id="add-tab-seg">
+      <button type="button" data-tab="search" aria-pressed="true">Keresés</button>
+      <button type="button" data-tab="barcode" aria-pressed="false">Vonalkód</button>
+      <button type="button" data-tab="manual" aria-pressed="false">Kézi megadás</button>
+    </div>
+
+    <div class="tab-panel" id="tab-search">
+      <div class="searchrow">
+        <input type="search" id="food-search" placeholder="Pl. csirkemell, túró, rizs…" autocomplete="off" aria-label="Étel keresése" />
+        <button type="button" class="btn" id="online-search-btn">Online</button>
+      </div>
+      <p class="hint" style="margin-top:8px">Gépelés közben először a már keresett, emlékezett ételeidet ajánljuk fel, utána a beépített magyar adatbázist. Az „Online” gombot csak új terméknél kell megnyomnod — amit egyszer megtaláltál, arra ezután emlékezünk.</p>
+      <p class="status" id="search-status" aria-live="polite"></p>
+      <div id="search-results"></div>
+    </div>
+
+    <div class="tab-panel" id="tab-barcode" hidden>
+      <div class="scanwrap" id="scanwrap" hidden>
+        <video class="scan" id="scan-video" playsinline muted></video>
+      </div>
+      <div class="btnrow" style="margin-top:0">
+        <button type="button" class="btn" id="scan-start">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M15 8v8M18 8v8"/></svg>
+          Kamera indítása</button>
+        <button type="button" class="btn ghost" id="scan-stop" hidden>Leállítás</button>
+        <label class="btn ghost" for="scan-photo" style="cursor:pointer">Fotóról olvasás</label>
+        <input type="file" id="scan-photo" accept="image/*" hidden />
+      </div>
+      <p class="hint" style="margin-top:10px">A kamerához engedélyt kér a böngésző, és HTTPS kapcsolat kell hozzá. Ha nem működik, írd be kézzel a vonalkód számait. Minden vonalkódot megjegyzünk a termékével együtt: legközelebb ugyanazt a kódot már emlékezetből, internetes keresés nélkül töltjük be.</p>
+      <div class="searchrow" style="margin-top:12px">
+        <input type="text" id="barcode-input" inputmode="numeric" placeholder="Vonalkód, pl. 5991234567890" autocomplete="off" aria-label="Vonalkód száma" />
+        <button type="button" class="btn" id="barcode-lookup">Keresés</button>
+      </div>
+      <p class="status" id="barcode-status" aria-live="polite"></p>
+    </div>
+
+    <div class="tab-panel" id="tab-manual" hidden>
+      <div class="manual-grid">
+        <div class="wide"><label for="man-name">Étel neve</label>
+          <input type="text" id="man-name" placeholder="Pl. Házi csirkepörkölt" autocomplete="off" /></div>
+        <div><label for="man-kcal">Kalória (kcal / 100 g)</label>
+          <input type="number" class="plain" id="man-kcal" min="0" step="1" inputmode="decimal" placeholder="165" /></div>
+        <div><label for="man-protein">Fehérje (g / 100 g)</label>
+          <input type="number" class="plain" id="man-protein" min="0" step="0.1" inputmode="decimal" placeholder="31" /></div>
+        <div><label for="man-carbs">Szénhidrát (g / 100 g)</label>
+          <input type="number" class="plain" id="man-carbs" min="0" step="0.1" inputmode="decimal" placeholder="0" /></div>
+        <div><label for="man-fat">Zsír (g / 100 g)</label>
+          <input type="number" class="plain" id="man-fat" min="0" step="0.1" inputmode="decimal" placeholder="3,6" /></div>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="btn" id="manual-pick">Ezzel folytatom</button>
+      </div>
+      <p class="status" id="manual-status" aria-live="polite"></p>
+    </div>
+
+    <div class="picked" id="picked" hidden>
+      <div class="pn" id="picked-name"></div>
+      <div class="pd" id="picked-detail"></div>
+      <div class="amountrow">
+        <input type="number" class="plain" id="picked-amount" min="1" step="5" value="100" inputmode="decimal" aria-label="Mennyiség grammban" />
+        <span style="font-weight:900">g</span>
+        <span class="chips">
+          <button type="button" class="chip" data-amount="50">50 g</button>
+          <button type="button" class="chip" data-amount="100">100 g</button>
+          <button type="button" class="chip" data-amount="150">150 g</button>
+          <button type="button" class="chip" data-amount="200">200 g</button>
+          <button type="button" class="chip" data-amount="250">250 g</button>
+        </span>
+      </div>
+      <p class="calc" id="picked-calc" aria-live="polite"></p>
+      <button type="button" class="btn" id="picked-add">Hozzáadás a naplóhoz</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var LS_KEY = "kaloria-kalkulator-v1";
+  var DEFAULTS = {
+    goal:"muscle", weight:66, target:70, height:170, age:32,
+    sex:"male", activity:1.725, pace:1, day:"training",
+    week:[false,true,true,true,false,false,true] /* H K Sze Cs P Szo V */
+  };
+  var state = JSON.parse(JSON.stringify(DEFAULTS));
+  try{
+    var saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if(saved && typeof saved === "object"){
+      for(var k in DEFAULTS){ if(saved[k] !== undefined) state[k] = saved[k]; }
+    }
+  }catch(e){}
+
+  var $ = function(id){ return document.getElementById(id); };
+  var fmt = function(n){ return Math.round(n).toLocaleString("hu-HU"); };
+  var round10 = function(n){ return Math.round(n/10)*10; };
+
+  var DELTAS = { muscle:[150,250,400], loss:[300,500,750], maintain:[0,0,0] };
+  var PACE_HINTS = {
+    muscle:["Lassú: +150 kcal többlet edzős napon — kevés zsírral, türelmes építkezés.",
+            "Közepes: +250 kcal többlet edzős napon — jó egyensúly izom és zsír között.",
+            "Gyors: +400 kcal többlet edzős napon — gyorsabb súlygyarapodás, több zsírral."],
+    loss:["Lassú: kb. 300 kcal hiány — könnyen tartható, izmot kímél.",
+          "Közepes: kb. 500 kcal hiány — heti kb. 0,4–0,5 kg fogyás.",
+          "Gyors: kb. 750 kcal hiány — gyors, de éhséggel és izomvesztéssel járhat."],
+    maintain:["Súlytartásnál nincs többlet vagy hiány: edzős napon kicsit többet, pihenőnapon kicsit kevesebbet eszel.","",""]
+  };
+
+  /* ---- Mintaétrendek: [név, időpont, arány, [[étel, mennyiség, egység, kcal/100, fehérje/100], ...]] ---- */
+  var MENUS = {
+    training:[
+      ["Reggeli","7:00 körül",0.24,[
+        ["Zabpehely",70,"g",380,13],["Tej (1,5%)",250,"ml",47,3.4],
+        ["Banán",120,"g",89,1.1],["Mogyoróvaj",20,"g",588,25],
+        ["Görög joghurt",50,"g",59,10]]],
+      ["Ebéd","12:30 körül",0.28,[
+        ["Csirkemell (sütve)",110,"g",165,31],["Főtt rizs",340,"g",130,2.7],
+        ["Vegyes zöldség",150,"g",35,1.8],["Olívaolaj",10,"g",884,0]]],
+      ["Edzés előtti étkezés","60–90 perccel edzés előtt",0.14,[
+        ["Zsemle / fehér kenyér",80,"g",270,9],["Lekvár vagy méz",30,"g",260,0.3],
+        ["Banán",100,"g",89,1.1],["Tejsavó fehérje (whey)",25,"g",400,80]]],
+      ["Edzés utáni vacsora","Edzés után",0.24,[
+        ["Sovány marhahús (sütve)",120,"g",190,27],["Burgonya (főtt/sült)",380,"g",90,2],
+        ["Brokkoli / zöldség",180,"g",34,2.8],["Olívaolaj",10,"g",884,0]]],
+      ["Esti nasi","Lefekvés előtt",0.10,[
+        ["Zsírszegény túró",150,"g",72,13],["Bogyós gyümölcs",100,"g",45,0.8],
+        ["Dió",15,"g",654,15]]]
+    ],
+    rest:[
+      ["Reggeli","7:00 körül",0.25,[
+        ["Tojás (kb. 3 db)",150,"g",143,13],["Teljes kiőrlésű kenyér",60,"g",247,13],
+        ["Avokádó",50,"g",160,2],["Zöldség (paradicsom, uborka)",120,"g",18,0.9]]],
+      ["Ebéd","12:30 körül",0.30,[
+        ["Csirkemell (sütve)",160,"g",165,31],["Főtt rizs",170,"g",130,2.7],
+        ["Saláta vegyesen",200,"g",25,1.4],["Olívaolaj",10,"g",884,0]]],
+      ["Délutáni nasi","16:00 körül",0.13,[
+        ["Zsírszegény túró",200,"g",72,13],["Alma vagy körte",150,"g",52,0.3],
+        ["Dió",15,"g",654,15]]],
+      ["Vacsora","19:00 körül",0.22,[
+        ["Lazac vagy tőkehal (sütve)",180,"g",180,24],["Édesburgonya",220,"g",86,1.6],
+        ["Brokkoli",200,"g",34,2.8],["Olívaolaj",10,"g",884,0]]],
+      ["Esti nasi","Lefekvés előtt",0.10,[
+        ["Görög joghurt",200,"g",59,10],["Bogyós gyümölcs",100,"g",45,0.8],
+        ["Méz",10,"g",304,0.3]]]
+    ]
+  };
+
+  function save(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  function compute(){
+    var w=+state.weight, t=+state.target, h=+state.height, a=+state.age;
+    var bmr = 10*w + 6.25*h - 5*a + (state.sex==="male" ? 5 : -161);
+    var maint = bmr * (+state.activity);
+    var delta = DELTAS[state.goal][state.pace];
+    var training, rest;
+    if(state.goal==="muscle"){ training = maint + delta; rest = maint; }
+    else if(state.goal==="loss"){ training = maint - 0.7*delta; rest = maint - 1.2*delta; }
+    else { training = maint + 125; rest = maint - 125; }
+    var floor = state.sex==="male" ? 1500 : 1200;
+    var clamped = false;
+    if(training < floor){ training = floor; clamped = true; }
+    if(rest < floor){ rest = floor; clamped = true; }
+    training = round10(training); rest = round10(rest);
+
+    var protein = Math.round((state.goal==="loss" ? 2.2*t : 2.0*w));
+    var fat = Math.max(45, Math.round(0.95*w));
+    function macros(kcal){
+      var carbs = Math.max(0, Math.round((kcal - 4*protein - 9*fat)/4));
+      return {kcal:kcal, protein:protein, fat:fat, carbs:carbs};
+    }
+    var trainDays = state.week.filter(Boolean).length;
+    var weeklyAvg = (trainDays*training + (7-trainDays)*rest)/7;
+    var avgDelta = weeklyAvg - maint;
+    var weeklyChange = avgDelta*7/7700; /* kg/hét */
+    var diff = t - w;
+    var directionOk = (state.goal==="muscle" && diff>0) || (state.goal==="loss" && diff<0);
+    var weeks = null;
+    if(directionOk && Math.abs(weeklyChange) > 0.005){
+      weeks = Math.abs(diff)/Math.abs(weeklyChange);
+    }
+    var bmi = w / Math.pow(h/100,2);
+    return {bmr:bmr, maint:maint, training:training, rest:rest, clamped:clamped,
+      trainMacros:macros(training), restMacros:macros(rest),
+      trainDays:trainDays, weeklyAvg:weeklyAvg, weeklyChange:weeklyChange,
+      diff:diff, directionOk:directionOk, weeks:weeks, bmi:bmi, delta:delta};
+  }
+
+  function bmiLabel(bmi){
+    if(bmi<18.5) return "sovány";
+    if(bmi<25) return "normál";
+    if(bmi<30) return "túlsúly";
+    return "elhízás";
+  }
+
+  function renderMacros(m){
+    var total = 4*m.protein + 4*m.carbs + 9*m.fat;
+    var rows = [
+      ["Fehérje (minimum)", m.protein+" g", "var(--protein)", 4*m.protein/total*100],
+      ["Szénhidrát", m.carbs+" g", "var(--carbs)", 4*m.carbs/total*100],
+      ["Zsír", m.fat+" g", "var(--fat)", 9*m.fat/total*100]
+    ];
+    $("macros").innerHTML = rows.map(function(r){
+      return '<div class="macro"><div class="mrow"><span>'+r[0]+'</span><span>'+r[1]+
+        ' · '+Math.round(r[3])+'%</span></div><div class="bar"><i style="width:'+
+        Math.max(3,r[3])+'%;background:'+r[2]+'"></i></div></div>';
+    }).join("");
+  }
+
+  function renderMeals(kcal){
+    var menu = MENUS[state.day];
+    var assigned = 0, proteinSum = 0;
+    var html = menu.map(function(meal, idx){
+      var mealKcal = idx === menu.length-1 ? kcal - assigned : Math.round(kcal*meal[2]/10)*10;
+      assigned += mealKcal;
+      var baseKcal = meal[3].reduce(function(s,it){ return s + it[1]*it[3]/100; },0);
+      var scale = mealKcal / baseKcal;
+      var mealProtein = 0;
+      var items = meal[3].map(function(it){
+        var amount = it[1]*scale;
+        amount = it[2]==="ml" ? Math.max(50, Math.round(amount/10)*10)
+                               : Math.max(5, Math.round(amount/5)*5);
+        mealProtein += amount*it[4]/100;
+        return "<li><span>"+it[0]+"</span><b>"+fmt(amount)+" "+it[2]+"</b></li>";
+      }).join("");
+      proteinSum += mealProtein;
+      return '<article class="meal"><div class="head"><div><div class="when">'+meal[1]+
+        '</div><h3>'+meal[0]+'</h3></div><span class="kcal">'+fmt(mealKcal)+' kcal</span></div>'+
+        "<ul>"+items+'</ul><div class="foot"><span>Fehérje: kb. '+fmt(mealProtein)+
+        ' g</span><span>'+Math.round(meal[2]*100)+'% a napi keretből</span></div></article>';
+    }).join("");
+    $("meals").innerHTML = html;
+    $("meal-total").innerHTML = "<span>Összesen: "+fmt(kcal)+" kcal</span><span>Fehérje: kb. "+
+      fmt(proteinSum)+" g</span>";
+  }
+
+  var DAY_NAMES = ["Hétfő","Kedd","Szerda","Csütörtök","Péntek","Szombat","Vasárnap"];
+  var DAY_SHORT = ["H","K","Sze","Cs","P","Szo","V"];
+  function renderWeek(){
+    $("week").innerHTML = state.week.map(function(isTraining,i){
+      return '<button type="button" class="daybtn'+(isTraining?" training":"")+'" data-day-idx="'+i+
+        '" aria-pressed="'+isTraining+'" aria-label="'+DAY_NAMES[i]+": "+(isTraining?"edzős nap":"pihenőnap")+
+        '"><span class="d">'+DAY_SHORT[i]+'</span><span class="s">'+(isTraining?"edzős":"pihenő")+"</span></button>";
+    }).join("");
+    Array.prototype.forEach.call($("week").querySelectorAll(".daybtn"), function(btn){
+      btn.addEventListener("click", function(){
+        var i = +btn.getAttribute("data-day-idx");
+        state.week[i] = !state.week[i];
+        save(); render();
+      });
+    });
+  }
+
+  function render(){
+    var r = compute();
+    $("maint-kcal").textContent = fmt(r.maint);
+    $("bmr-line").textContent = "Alapanyagcsere: kb. "+fmt(r.bmr)+" kcal · víz: kb. "+
+      (Math.round(state.weight*35/100)/10).toLocaleString("hu-HU")+" liter/nap";
+    $("training-kcal").textContent = fmt(r.training);
+    $("rest-kcal").textContent = fmt(r.rest);
+    $("card-training").setAttribute("aria-pressed", state.day==="training");
+    $("card-rest").setAttribute("aria-pressed", state.day==="rest");
+    Array.prototype.forEach.call($("day-seg").querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-day")===state.day);
+    });
+    $("diet-day-name").textContent = state.day==="training" ? "edzős nap" : "pihenőnap";
+
+    renderMacros(state.day==="training" ? r.trainMacros : r.restMacros);
+    renderMeals(state.day==="training" ? r.training : r.rest);
+    renderWeek();
+
+    $("week-summary").textContent = "Heti "+r.trainDays+" edzős és "+(7-r.trainDays)+
+      " pihenőnap mellett az átlagos napi beviteled kb. "+fmt(r.weeklyAvg)+" kcal.";
+
+    /* Ütem és idő */
+    if(state.goal==="maintain"){
+      $("stat-rate").textContent = "±0 kg";
+      $("stat-time").textContent = "súlytartás";
+    } else if(r.weeks){
+      var sign = r.weeklyChange>0 ? "+" : "−";
+      $("stat-rate").textContent = sign+Math.abs(r.weeklyChange).toLocaleString("hu-HU",
+        {minimumFractionDigits:2,maximumFractionDigits:2})+" kg/hét";
+      var date = new Date(Date.now() + r.weeks*7*864e5);
+      $("stat-time").textContent = "kb. "+fmt(r.weeks)+" hét";
+      $("stat-time").title = "Becsült dátum: "+date.toLocaleDateString("hu-HU",
+        {year:"numeric",month:"long",day:"numeric"});
+    } else {
+      $("stat-rate").textContent = "–";
+      $("stat-time").textContent = "–";
+    }
+    $("stat-bmi").textContent = r.bmi.toLocaleString("hu-HU",
+      {minimumFractionDigits:1,maximumFractionDigits:1})+" ("+bmiLabel(r.bmi)+")";
+
+    /* Figyelmeztetések és magyarázat */
+    var warnings = [];
+    if(r.clamped) warnings.push("A számolt érték a biztonságos minimum alá esett, ezért "+
+      fmt(state.sex==="male"?1500:1200)+" kcal-ra emeltük. Ennél kevesebbet tartósan ne egyél orvosi felügyelet nélkül.");
+    if(state.goal!=="maintain" && !r.directionOk && Math.abs(r.diff)>0.01){
+      warnings.push(state.goal==="muscle"
+        ? "A célsúlyod alacsonyabb a jelenleginél, pedig izmosodni szeretnél. Ha ez szándékos (zsírt vesztenél izom mellett), a „Fogyni” cél pontosabb képet ad."
+        : "A célsúlyod magasabb a jelenleginél, pedig fogyni szeretnél. Ellenőrizd a megadott értékeket.");
+    }
+    if(state.goal==="loss" && state.pace===2)
+      warnings.push("A gyors ütem nagy hiánnyal jár: figyelj a fehérjére és az edzésre, hogy izmot ne veszíts.");
+    var warn = $("warn");
+    warn.textContent = warnings.join(" ");
+    warn.className = "warn" + (warnings.length ? " show" : "");
+
+    var note = "";
+    if(state.goal==="muscle")
+      note = "Izmosodáshoz edzős napon "+fmt(r.delta)+" kcal többletet kapsz, pihenőnapon a fenntartó szinten eszel — így a zsírgyarapodás kisebb. A fehérjecél mindkét napon ugyanaz.";
+    else if(state.goal==="loss")
+      note = "Fogyáshoz pihenőnapon nagyobb a hiány, edzős napon többet eszel, hogy legyen erőd edzeni. A fehérjecél mindkét napon ugyanaz, ez védi az izmot.";
+    else
+      note = "Súlytartáshoz edzős napon kicsit többet, pihenőnapon kicsit kevesebbet eszel, a heti átlag a fenntartó szint körül marad.";
+    if(r.weeks){
+      var d2 = new Date(Date.now() + r.weeks*7*864e5);
+      note += " Ezzel az ütemmel a "+fmt(state.target)+" kg-os célsúlyt kb. "+
+        d2.toLocaleDateString("hu-HU",{year:"numeric",month:"long"})+" körül érheted el.";
+    }
+    $("result-note").textContent = note;
+    if(typeof renderDiary === "function") renderDiary(r);
+    $("pace-hint").textContent = PACE_HINTS[state.goal][state.pace];
+    $("pace-field").style.display = state.goal==="maintain" ? "none" : "";
+  }
+
+  /* ---- Vezérlők ---- */
+  function bindPair(numId, rangeId, key){
+    var num = $(numId), range = $(rangeId);
+    function sync(from){
+      var v = parseFloat(from.value);
+      if(isNaN(v)) return;
+      state[key] = v;
+      if(from !== num) num.value = v;
+      if(from !== range) range.value = Math.min(+range.max, Math.max(+range.min, v));
+      save(); render();
+    }
+    num.addEventListener("input", function(){ sync(num); });
+    range.addEventListener("input", function(){ sync(range); });
+  }
+  bindPair("weight","weight-range","weight");
+  bindPair("target","target-range","target");
+  bindPair("height","height-range","height");
+  bindPair("age","age-range","age");
+
+  function bindSeg(id, attr, key, numeric){
+    Array.prototype.forEach.call($(id).querySelectorAll("button"), function(b){
+      b.addEventListener("click", function(){
+        state[key] = numeric ? +b.getAttribute(attr) : b.getAttribute(attr);
+        Array.prototype.forEach.call($(id).querySelectorAll("button"), function(x){
+          x.setAttribute("aria-pressed", x===b);
+        });
+        save(); render();
+      });
+    });
+  }
+  bindSeg("goal-seg","data-goal","goal");
+  bindSeg("sex-seg","data-sex","sex");
+  bindSeg("pace-seg","data-pace","pace",true);
+  bindSeg("day-seg","data-day","day");
+
+  $("activity").addEventListener("change", function(){
+    state.activity = +this.value; save(); render();
+  });
+  $("card-training").addEventListener("click", function(){ setDay("training"); });
+  $("card-rest").addEventListener("click", function(){ setDay("rest"); });
+  function setDay(day){
+    state.day = day; save(); render();
+    document.getElementById("diet-h").scrollIntoView({behavior:"smooth", block:"start"});
+  }
+
+  /* ---- Kezdeti állapot a felületre ---- */
+  function applyState(){
+    [["weight","weight-range"],["target","target-range"],
+     ["height","height-range"],["age","age-range"]].forEach(function(p){
+      var key = p[0];
+      $(p[0]).value = state[key];
+      $(p[1]).value = Math.min(+$(p[1]).max, Math.max(+$(p[1]).min, state[key]));
+    });
+    function mark(id, attr, val){
+      Array.prototype.forEach.call($(id).querySelectorAll("button"), function(b){
+        b.setAttribute("aria-pressed", String(b.getAttribute(attr))===String(val));
+      });
+    }
+    mark("goal-seg","data-goal",state.goal);
+    mark("sex-seg","data-sex",state.sex);
+    mark("pace-seg","data-pace",state.pace);
+    mark("day-seg","data-day",state.day);
+    $("activity").value = String(state.activity);
+    if($("activity").value === "") $("activity").value = "1.55";
+  }
+
+  /* ================= ÉTELNAPLÓ ================= */
+  /* Beépített ételek: [név, kcal, fehérje, szénhidrát, zsír] 100 g-ra */
+  var FOODS = [
+    ["Csirkemell (sütve)",165,31,0,3.6],["Csirkemell (nyers)",110,23,0,1.2],
+    ["Csirkecomb bőr nélkül (sütve)",180,26,0,8],["Pulykamell (sütve)",135,29,0,1.7],
+    ["Sovány marhahús (sütve)",190,27,0,8.5],["Darált marhahús 10%-os (sütve)",215,26,0,12],
+    ["Sertéskaraj (sütve)",165,27,0,6],["Sertéscomb (sütve)",185,26,0,8.5],
+    ["Sovány sonka",110,18,1,3.5],["Füstölt sonka",180,16,0.5,12],
+    ["Szalámi",420,22,1,37],["Virsli",260,12,2,22],["Kolbász (füstölt)",450,18,1,42],
+    ["Bacon (sütve)",540,37,1.4,42],["Máj (csirke, sütve)",165,26,1,6.5],
+    ["Lazac (sütve)",208,20,0,13],["Tőkehal (sütve)",105,23,0,0.9],
+    ["Tonhal konzerv vízben",116,26,0,1],["Tonhal konzerv olajban",198,29,0,8],
+    ["Makréla",205,19,0,14],["Hekk (sütve)",120,20,0,3.5],
+    ["Garnélarák (főtt)",99,24,0.2,0.3],["Tojás",143,13,1.1,9.5],
+    ["Tojásfehérje",52,11,0.7,0.2],["Tej 1,5%-os",47,3.4,4.8,1.5],
+    ["Tej 2,8%-os",54,3.3,4.7,2.8],["Kefir",55,3.3,4.5,2.5],
+    ["Görög joghurt 0%-os",59,10,3.6,0.4],["Natúr joghurt",61,3.5,4.7,3.3],
+    ["Zsírszegény túró",72,13,3.5,0.5],["Félzsíros túró",110,13,3.5,5],
+    ["Trappista sajt",350,27,1.5,26],["Mozzarella",280,28,3,17],
+    ["Cottage cheese",98,11,3.4,4.3],["Krémtúró",130,8,10,6],
+    ["Vaj",717,0.9,0.1,81],["Tejszín 20%-os",195,2.7,3.5,20],
+    ["Tejföl 20%-os",200,2.5,3.5,20],["Tejsavó fehérje (whey)",400,80,8,5],
+    ["Zabpehely",380,13,60,7],["Főtt rizs",130,2.7,28,0.3],
+    ["Barna rizs (főtt)",123,2.7,26,1],["Főtt tészta",158,5.8,31,0.9],
+    ["Teljes kiőrlésű tészta (főtt)",150,6,29,1.2],["Bulgur (főtt)",83,3.1,18,0.2],
+    ["Quinoa (főtt)",120,4.4,21,1.9],["Kuszkusz (főtt)",112,3.8,23,0.2],
+    ["Burgonya (főtt)",87,1.9,20,0.1],["Édesburgonya (sült)",90,2,21,0.1],
+    ["Sült krumpli",312,3.4,41,15],["Fehér kenyér",265,9,49,3.2],
+    ["Teljes kiőrlésű kenyér",247,13,41,3.4],["Rozskenyér",259,8.5,48,3.3],
+    ["Zsemle",270,9,52,2],["Kifli",280,9,53,3],["Pita",275,9,55,1.2],
+    ["Tortilla lap",310,8,52,8],["Müzli",390,9,66,9],
+    ["Cornflakes",378,7,84,0.9],["Rizspehely / puffasztott rizs",387,7,82,2.8],
+    ["Lencse (főtt)",116,9,20,0.4],["Csicseriborsó (főtt)",164,9,27,2.6],
+    ["Vörösbab (főtt)",127,8.7,23,0.5],["Fehérbab (főtt)",139,9.7,25,0.4],
+    ["Szója / tofu",76,8,1.9,4.8],["Zöldborsó",81,5.4,14,0.4],
+    ["Kukorica (főtt)",96,3.4,21,1.5],["Brokkoli",34,2.8,6.6,0.4],
+    ["Karfiol",25,1.9,5,0.3],["Sárgarépa",41,0.9,10,0.2],
+    ["Paradicsom",18,0.9,3.9,0.2],["Uborka",15,0.7,3.6,0.1],
+    ["Paprika",31,1,6,0.3],["Fejes saláta",15,1.4,2.9,0.2],
+    ["Spenót",23,2.9,3.6,0.4],["Cukkini",17,1.2,3.1,0.3],
+    ["Hagyma",40,1.1,9.3,0.1],["Gomba",22,3.1,3.3,0.3],
+    ["Avokádó",160,2,9,15],["Banán",89,1.1,23,0.3],
+    ["Alma",52,0.3,14,0.2],["Körte",57,0.4,15,0.1],
+    ["Narancs",47,0.9,12,0.1],["Citrom",29,1.1,9,0.3],
+    ["Eper",32,0.7,7.7,0.3],["Áfonya",57,0.7,14,0.3],
+    ["Málna",52,1.2,12,0.7],["Szőlő",69,0.7,18,0.2],
+    ["Őszibarack",39,0.9,10,0.3],["Dinnye (görög)",30,0.6,8,0.2],
+    ["Mangó",60,0.8,15,0.4],["Ananász",50,0.5,13,0.1],
+    ["Mazsola",299,3.1,79,0.5],["Datolya",282,2.5,75,0.4],
+    ["Dió",654,15,14,65],["Mandula",579,21,22,50],
+    ["Mogyoró",628,15,17,61],["Földimogyoró",567,26,16,49],
+    ["Mogyoróvaj",588,25,20,50],["Kesudió",553,18,30,44],
+    ["Napraforgómag",584,21,20,51],["Tökmag",559,30,11,49],
+    ["Chia mag",486,17,42,31],["Lenmag",534,18,29,42],
+    ["Olívaolaj",884,0,0,100],["Napraforgóolaj",884,0,0,100],
+    ["Méz",304,0.3,82,0],["Kristálycukor",387,0,100,0],
+    ["Lekvár",260,0.3,65,0],["Nutella / mogyorókrém",539,6.3,57,31],
+    ["Étcsokoládé",546,4.9,61,31],["Tejcsokoládé",535,7.6,59,30],
+    ["Keksz (vajas)",480,6,65,22],["Protein szelet",350,30,35,10],
+    ["Fagylalt (vanília)",207,3.5,24,11],["Palacsinta",227,6,28,10],
+    ["Lángos",290,7,38,12],["Pizza (sajtos)",266,11,33,10],
+    ["Hamburger",295,15,24,14],["Ketchup",112,1.2,26,0.1],
+    ["Majonéz",680,1,0.6,75],["Mustár",60,3.7,5.8,3.3],
+    ["Narancslé",45,0.7,10,0.2],["Almalé",46,0.1,11,0.1],
+    ["Cola",42,0,10.6,0],["Sör",43,0.5,3.6,0],
+    ["Fehérbor",82,0.1,2.6,0],["Vörösbor",85,0.1,2.6,0],
+    ["Kávé tejjel",30,1.5,3,1],["Csirkepörkölt",140,16,3,7],
+    ["Gulyásleves",75,6,6,3],["Húsleves",35,3,2,1.5],
+    ["Rántott csirkemell",230,22,10,11],["Rántott sajt",310,16,14,21],
+    ["Töltött káposzta",130,7,9,7],["Paprikás krumpli",110,3,16,4],
+    ["Nokedli",170,5,32,2],["Tarhonya (főtt)",150,5,30,1]
+  ];
+  var MEALS = [
+    {id:"reggeli", name:"Reggeli", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 17a7 7 0 0 1 14 0"/><path d="M3 21h18M12 6V3M5.6 8.6 4 7M18.4 8.6 20 7"/></svg>'},
+    {id:"ebed", name:"Ebéd", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg>'},
+    {id:"vacsora", name:"Vacsora", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13A8.5 8.5 0 1 1 11 4a7 7 0 0 0 9 9z"/></svg>'},
+    {id:"nasi", name:"Nasi", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8c-1-2.5.5-4.5 3-5 0 2.5-1 4.5-3 5z"/><path d="M12 8c-2-1.5-5-.5-6 2.5C4.8 14 7 20 9.5 20c1 0 1.5-.5 2.5-.5s1.5.5 2.5.5C17 20 19.2 14 18 10.5 17 7.5 14 6.5 12 8z"/></svg>'}
+  ];
+  var DIARY_KEY = "kaloria-etelnaplo-v1";
+  var diary = {};
+  try{
+    var savedDiary = JSON.parse(localStorage.getItem(DIARY_KEY) || "null");
+    if(savedDiary && typeof savedDiary === "object") diary = savedDiary;
+  }catch(e){}
+  function pad2(n){ return (n<10?"0":"")+n; }
+  function dateStr(d){ return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate()); }
+  var diaryDate = dateStr(new Date());
+  function diaryDayObj(){
+    var p = diaryDate.split("-");
+    return new Date(+p[0], +p[1]-1, +p[2]);
+  }
+  function dayRecord(){
+    if(!diary[diaryDate]) diary[diaryDate] = {entries:[], water:0, dayType:null};
+    var rec = diary[diaryDate];
+    if(!Array.isArray(rec.entries)) rec.entries = [];
+    if(typeof rec.water !== "number") rec.water = 0;
+    return rec;
+  }
+  function saveDiary(){
+    try{ localStorage.setItem(DIARY_KEY, JSON.stringify(diary)); }catch(e){}
+  }
+
+  /* ---- Emlékezet: egyszer keresett ételek és vonalkódok ----
+     Amit online vagy vonalkóddal megtaláltál, kézzel megadtál, vagy a
+     naplóba felvettél, azt elmentjük ebben a böngészőben. Gépeléskor
+     ezek jönnek elő elsőként, ismert vonalkódnál pedig nem keresünk
+     újra az interneten. */
+  var MEMORY_KEY = "kaloria-emlekezet-v1";
+  var memory = [];
+  try{
+    var savedMemory = JSON.parse(localStorage.getItem(MEMORY_KEY) || "null");
+    if(Array.isArray(savedMemory)) memory = savedMemory.filter(function(f){
+      return f && f.name && isFinite(+f.kcal);
+    });
+  }catch(e){}
+  function saveMemory(){
+    try{ localStorage.setItem(MEMORY_KEY, JSON.stringify(memory)); }catch(e){}
+  }
+  function foodKey(f){
+    return f && f.code ? "code:"+String(f.code).replace(/\D/g,"")
+                       : "name:"+norm(f ? f.name : "");
+  }
+  function rememberFood(f, boost){
+    if(!f || !f.name || !isFinite(+f.kcal)) return null;
+    var code = f.code ? String(f.code).replace(/\D/g,"") : "";
+    if(code.length < 8) code = "";
+    var key = code ? "code:"+code : "name:"+norm(f.name);
+    var existing = null;
+    for(var i=0;i<memory.length;i++){
+      var m = memory[i];
+      if((code && m.code === code) ||
+         (norm(m.name) === norm(f.name) && (!code || !m.code))){ existing = m; break; }
+    }
+    if(existing){
+      existing.name = f.name;
+      existing.kcal = +f.kcal; existing.protein = +f.protein||0;
+      existing.carbs = +f.carbs||0; existing.fat = +f.fat||0;
+      if(code) existing.code = code;
+      if(boost){ existing.uses = (existing.uses||0)+1; existing.lastUsed = Date.now(); }
+    } else {
+      existing = {name:f.name, kcal:+f.kcal, protein:+f.protein||0,
+        carbs:+f.carbs||0, fat:+f.fat||0,
+        uses:boost?1:0, lastUsed:boost?Date.now():0};
+      if(code) existing.code = code;
+      memory.push(existing);
+      if(memory.length > 300){
+        memory.sort(function(a,b){
+          return (b.uses||0)-(a.uses||0) || (b.lastUsed||0)-(a.lastUsed||0);
+        });
+        memory = memory.slice(0,300);
+      }
+    }
+    saveMemory();
+    return existing;
+  }
+  function rememberedByBarcode(code){
+    code = String(code||"").replace(/\D/g,"");
+    if(code.length < 8) return null;
+    for(var i=0;i<memory.length;i++){
+      if(memory[i].code === code) return memory[i];
+    }
+    return null;
+  }
+  function searchMemory(q){
+    var nq = norm(q), digits = String(q).replace(/\D/g,"");
+    return memory.filter(function(f){
+      return norm(f.name).indexOf(nq) !== -1 ||
+        (digits.length >= 4 && f.code && f.code.indexOf(digits) !== -1);
+    }).sort(function(a,b){
+      var as = norm(a.name).indexOf(nq) === 0 ? 0 : 1;
+      var bs = norm(b.name).indexOf(nq) === 0 ? 0 : 1;
+      return as-bs || (b.uses||0)-(a.uses||0) || (b.lastUsed||0)-(a.lastUsed||0);
+    }).slice(0,12);
+  }
+  function topRemembered(){
+    return memory.filter(function(f){ return (f.uses||0) > 0; }).sort(function(a,b){
+      return (b.uses||0)-(a.uses||0) || (b.lastUsed||0)-(a.lastUsed||0);
+    }).slice(0,10);
+  }
+  function forgetFood(f){
+    var key = foodKey(f);
+    memory = memory.filter(function(m){ return foodKey(m) !== key; });
+    saveMemory();
+  }
+  /* A naplóban már szereplő ételeket is megjegyezzük, hogy azonnal
+     felajánlja őket a kereső, ne kelljen újra kikeresni. */
+  (function seedMemoryFromDiary(){
+    var counts = {};
+    Object.keys(diary).forEach(function(day){
+      ((diary[day] && diary[day].entries) || []).forEach(function(e){
+        if(!e || !e.name) return;
+        var k = norm(e.name);
+        if(!counts[k]) counts[k] = {food:e, n:0};
+        counts[k].n++;
+      });
+    });
+    var changed = false;
+    Object.keys(counts).forEach(function(k){
+      var e = counts[k].food;
+      var already = memory.some(function(m){ return norm(m.name) === k; });
+      if(!already){
+        var rec = {name:e.name, kcal:+e.kcal||0, protein:+e.protein||0,
+          carbs:+e.carbs||0, fat:+e.fat||0, uses:counts[k].n, lastUsed:0};
+        if(e.code) rec.code = String(e.code).replace(/\D/g,"");
+        memory.push(rec); changed = true;
+      }
+    });
+    if(changed) saveMemory();
+  })();
+  function effectiveDayType(rec){
+    if(rec.dayType === "training" || rec.dayType === "rest") return rec.dayType;
+    var idx = (diaryDayObj().getDay()+6)%7;
+    return state.week[idx] ? "training" : "rest";
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function norm(s){
+    return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  }
+  function fmt1(n){
+    return (Math.round(n*10)/10).toLocaleString("hu-HU",{maximumFractionDigits:1});
+  }
+
+  function renderDiary(r){
+    if(!$("meal-sections")) return;
+    var rec = dayRecord();
+    var type = effectiveDayType(rec);
+    var goal = type === "training" ? r.training : r.rest;
+    var target = type === "training" ? r.trainMacros : r.restMacros;
+
+    var d = diaryDayObj();
+    var label = d.toLocaleDateString("hu-HU",{weekday:"long", month:"long", day:"numeric"});
+    $("diary-date").textContent = label.charAt(0).toUpperCase()+label.slice(1);
+    var today = dateStr(new Date());
+    var rel = diaryDate === today ? "Ma · " : "";
+    $("diary-date-sub").textContent = rel + (type==="training" ? "Edzős nap" : "Pihenőnap") +
+      " · cél " + fmt(goal) + " kcal";
+    Array.prototype.forEach.call($("diary-day-seg").querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-dday") === type);
+    });
+
+    var tot = {kcal:0, protein:0, carbs:0, fat:0};
+    rec.entries.forEach(function(e){
+      var f = (+e.amount||0)/100;
+      tot.kcal += f*(+e.kcal||0); tot.protein += f*(+e.protein||0);
+      tot.carbs += f*(+e.carbs||0); tot.fat += f*(+e.fat||0);
+    });
+    var remain = goal - tot.kcal;
+    var pct = goal > 0 ? Math.min(1, tot.kcal/goal) : 0;
+    $("ring-arc").style.strokeDashoffset = String(465*(1-pct));
+    $("ring-arc").style.stroke = remain < 0 ? "#c0392b" : "var(--accent)";
+    var remainEl = $("ring-remain");
+    remainEl.textContent = fmt(Math.abs(remain));
+    remainEl.className = "remain" + (remain < 0 ? " over" : "");
+    $("ring-cap").textContent = remain < 0 ? "kcal túllépés" : "kcal maradt";
+    $("ring-sub").textContent = fmt(tot.kcal) + " / " + fmt(goal) + " kcal";
+    $("ring-img").setAttribute("aria-label",
+      "Elfogyasztva "+fmt(tot.kcal)+" kalória a "+fmt(goal)+" kalóriás célból, "+
+      (remain<0 ? fmt(-remain)+" kalória túllépés" : fmt(remain)+" kalória maradt"));
+
+    var mrows = [
+      ["Fehérje", tot.protein, target.protein, "var(--protein)"],
+      ["Szénhidrát", tot.carbs, target.carbs, "var(--carbs)"],
+      ["Zsír", tot.fat, target.fat, "var(--fat)"]
+    ];
+    $("diary-macros").innerHTML = mrows.map(function(m){
+      var p = m[2] > 0 ? Math.min(100, m[1]/m[2]*100) : 0;
+      return '<div class="macro"><div class="mrow"><span>'+m[0]+'</span><span>'+
+        fmt(m[1])+" / "+fmt(m[2])+' g</span></div><div class="bar"><i style="width:'+
+        Math.max(m[1]>0?3:0,p)+'%;background:'+m[3]+'"></i></div></div>';
+    }).join("");
+
+    var waterGoal = Math.max(1000, Math.round(state.weight*35/250)*250);
+    var glasses = Math.min(16, Math.round(waterGoal/250));
+    $("water-label").textContent = fmt1(rec.water/1000)+" / "+fmt1(waterGoal/1000)+
+      " liter ("+fmt(rec.water/250)+" pohár)";
+    var ghtml = "";
+    for(var i=0;i<glasses;i++){
+      var fill = Math.max(0, Math.min(1, (rec.water - i*250)/250));
+      ghtml += '<span class="glass"><i style="height:'+(fill*100)+'%"></i></span>';
+    }
+    $("water-glasses").innerHTML = ghtml;
+
+    $("meal-sections").innerHTML = MEALS.map(function(meal){
+      var items = rec.entries.filter(function(e){ return e.meal === meal.id; });
+      var sub = 0, subP = 0;
+      items.forEach(function(e){
+        sub += (+e.amount||0)/100*(+e.kcal||0);
+        subP += (+e.amount||0)/100*(+e.protein||0);
+      });
+      var list = items.length ? '<ul class="entries">'+items.map(function(e){
+        var f = (+e.amount||0)/100;
+        return '<li class="entry"><button type="button" class="main" data-edit="'+esc(e.id)+
+          '" aria-label="'+esc(e.name)+' szerkesztése"><span class="nm">'+esc(e.name)+
+          '</span><span class="dt">'+fmt(e.amount)+' g · F '+fmt(f*e.protein)+
+          ' g · Sz '+fmt(f*e.carbs)+' g · Zs '+fmt(f*e.fat)+
+          ' g</span></button><span class="kc">'+fmt(f*e.kcal)+
+          ' kcal</span><button type="button" class="del" data-del="'+esc(e.id)+
+          '" aria-label="'+esc(e.name)+' törlése">×</button></li>';
+      }).join("")+"</ul>"
+        : '<p class="empty">Még nincs bejegyzés.</p>';
+      return '<div class="card meal-sec"><div class="head">'+meal.icon+
+        '<div class="grow"><h3>'+meal.name+'</h3><div class="sub">'+
+        (items.length ? fmt(sub)+" kcal · fehérje "+fmt(subP)+" g" : "—")+
+        '</div></div><button type="button" class="addbtn" data-add="'+meal.id+
+        '">+ Hozzáadás</button></div>'+list+"</div>";
+    }).join("");
+
+    Array.prototype.forEach.call($("meal-sections").querySelectorAll("[data-add]"), function(b){
+      b.addEventListener("click", function(){ openAdd(b.getAttribute("data-add")); });
+    });
+    Array.prototype.forEach.call($("meal-sections").querySelectorAll("[data-del]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-del");
+        rec.entries = rec.entries.filter(function(e){ return String(e.id) !== id; });
+        saveDiary(); render();
+      });
+    });
+    Array.prototype.forEach.call($("meal-sections").querySelectorAll("[data-edit]"), function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-edit");
+        var entry = rec.entries.filter(function(e){ return String(e.id) === id; })[0];
+        if(entry) openAdd(entry.meal, entry);
+      });
+    });
+  }
+
+  $("diary-prev").addEventListener("click", function(){ shiftDiary(-1); });
+  $("diary-next").addEventListener("click", function(){ shiftDiary(1); });
+  $("diary-today").addEventListener("click", function(){
+    diaryDate = dateStr(new Date()); render();
+  });
+  function shiftDiary(days){
+    var d = diaryDayObj();
+    d.setDate(d.getDate()+days);
+    diaryDate = dateStr(d);
+    render();
+  }
+  Array.prototype.forEach.call($("diary-day-seg").querySelectorAll("button"), function(b){
+    b.addEventListener("click", function(){
+      dayRecord().dayType = b.getAttribute("data-dday");
+      saveDiary(); render();
+    });
+  });
+  $("water-plus").addEventListener("click", function(){
+    dayRecord().water += 250; saveDiary(); render();
+  });
+  $("water-minus").addEventListener("click", function(){
+    var rec = dayRecord();
+    rec.water = Math.max(0, rec.water-250); saveDiary(); render();
+  });
+
+  /* ---- Étel hozzáadása ---- */
+  var addMeal = "reggeli", pickedFood = null, editingId = null;
+  var localResults = [], onlineResults = null, memoryResults = [];
+  var pendingBarcode = "";
+
+  function markSeg(id, attr, val){
+    Array.prototype.forEach.call($(id).querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", b.getAttribute(attr) === val);
+    });
+  }
+  function openAdd(meal, entry){
+    addMeal = meal || "reggeli";
+    editingId = entry ? entry.id : null;
+    markSeg("add-meal-seg","data-meal",addMeal);
+    $("add-title").textContent = editingId ? "Bejegyzés szerkesztése" : "Étel hozzáadása";
+    $("picked-add").textContent = editingId ? "Mentés" : "Hozzáadás a naplóhoz";
+    switchTab("search");
+    $("search-status").textContent = "";
+    $("search-status").className = "status";
+    $("barcode-status").textContent = "";
+    $("barcode-status").className = "status";
+    onlineResults = null;
+    pendingBarcode = "";
+    if(entry){
+      pickFood({name:entry.name, kcal:+entry.kcal, protein:+entry.protein,
+        carbs:+entry.carbs, fat:+entry.fat}, +entry.amount);
+      $("food-search").value = "";
+      renderSearchResults("");
+    } else {
+      pickedFood = null;
+      $("picked").hidden = true;
+      $("food-search").value = "";
+      renderSearchResults("");
+    }
+    $("add-backdrop").hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  function closeAdd(){
+    stopScan();
+    $("add-backdrop").hidden = true;
+    document.body.style.overflow = "";
+  }
+  $("add-close").addEventListener("click", closeAdd);
+  $("add-backdrop").addEventListener("click", function(ev){
+    if(ev.target === this) closeAdd();
+  });
+  document.addEventListener("keydown", function(ev){
+    if(ev.key === "Escape" && !$("add-backdrop").hidden) closeAdd();
+  });
+  Array.prototype.forEach.call($("add-meal-seg").querySelectorAll("button"), function(b){
+    b.addEventListener("click", function(){
+      addMeal = b.getAttribute("data-meal");
+      markSeg("add-meal-seg","data-meal",addMeal);
+    });
+  });
+  function switchTab(tab){
+    markSeg("add-tab-seg","data-tab",tab);
+    ["search","barcode","manual"].forEach(function(t){
+      $("tab-"+t).hidden = t !== tab;
+    });
+    if(tab !== "barcode") stopScan();
+  }
+  Array.prototype.forEach.call($("add-tab-seg").querySelectorAll("button"), function(b){
+    b.addEventListener("click", function(){ switchTab(b.getAttribute("data-tab")); });
+  });
+
+  function foodRow(f, src, idx){
+    var tag = src === "memory"
+      ? '<span class="tag">'+(f.code ? "emlékezett · vonalkód" : "emlékezett")+"</span>" : "";
+    var forget = src === "memory"
+      ? '<button type="button" class="forget" data-forget="'+idx+
+        '" aria-label="'+esc(f.name)+' elfelejtése" title="Elfelejtés">×</button>' : "";
+    return '<li><button type="button" data-src="'+src+'" data-idx="'+idx+
+      '"><span class="rn">'+esc(f.name)+tag+'</span><span class="rd">'+
+      fmt(f.kcal)+' kcal · F '+fmt1(f.protein)+' g · Sz '+fmt1(f.carbs)+
+      ' g · Zs '+fmt1(f.fat)+' g (100 g-ban)</span></button>'+forget+"</li>";
+  }
+  function renderSearchResults(q){
+    var html = "";
+    if(!q){
+      memoryResults = topRemembered();
+      localResults = [];
+      if(memoryResults.length){
+        html += '<div class="res-head">Emlékezett ételeid — koppints, nem kell újra keresni</div><ul class="results">'+
+          memoryResults.map(function(f,i){ return foodRow(f,"memory",i); }).join("")+"</ul>";
+      } else {
+        localResults = FOODS.slice(0,8).map(function(f){
+          return {name:f[0], kcal:f[1], protein:f[2], carbs:f[3], fat:f[4]};
+        });
+        html += '<div class="res-head">Gyakori alapélelmiszerek</div><ul class="results">'+
+          localResults.map(function(f,i){ return foodRow(f,"local",i); }).join("")+"</ul>";
+      }
+    } else {
+      var nq = norm(q);
+      memoryResults = searchMemory(q);
+      var rememberedNames = {};
+      memoryResults.forEach(function(f){ rememberedNames[norm(f.name)] = true; });
+      if(memoryResults.length){
+        html += '<div class="res-head">Emlékezett ételeid</div><ul class="results">'+
+          memoryResults.map(function(f,i){ return foodRow(f,"memory",i); }).join("")+"</ul>";
+      }
+      localResults = FOODS.filter(function(f){
+          return norm(f[0]).indexOf(nq) !== -1 && !rememberedNames[norm(f[0])];
+        })
+        .slice(0,30)
+        .map(function(f){ return {name:f[0], kcal:f[1], protein:f[2], carbs:f[3], fat:f[4]}; });
+      html += '<div class="res-head">Beépített adatbázis</div>';
+      html += localResults.length
+        ? '<ul class="results">'+localResults.map(function(f,i){ return foodRow(f,"local",i); }).join("")+"</ul>"
+        : '<p class="status">'+(memoryResults.length
+            ? "A beépített adatbázisban nincs további találat."
+            : "Nincs találat — próbáld az „Online” gombot, és amit megtalálsz, arra legközelebb emlékezni fogunk.")+"</p>";
+    }
+    if(onlineResults){
+      html += '<div class="res-head">Online találatok (Open Food Facts)</div>';
+      html += onlineResults.length
+        ? '<ul class="results">'+onlineResults.map(function(f,i){ return foodRow(f,"online",i); }).join("")+"</ul>"
+        : '<p class="status">Online sem találtunk tápértékkel rendelkező terméket erre.</p>';
+    }
+    $("search-results").innerHTML = html;
+  }
+  $("food-search").addEventListener("input", function(){
+    onlineResults = null;
+    $("search-status").textContent = "";
+    renderSearchResults(this.value.trim());
+  });
+  $("food-search").addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); onlineSearch(); }
+  });
+  $("search-results").addEventListener("click", function(ev){
+    if(!ev.target.closest) return;
+    var forgetBtn = ev.target.closest("button[data-forget]");
+    if(forgetBtn){
+      var gone = memoryResults[+forgetBtn.getAttribute("data-forget")];
+      if(gone){
+        forgetFood(gone);
+        $("search-status").textContent = "Elfelejtettük: "+gone.name;
+        $("search-status").className = "status";
+        renderSearchResults($("food-search").value.trim());
+      }
+      return;
+    }
+    var btn = ev.target.closest("button[data-src]");
+    if(!btn) return;
+    var src = btn.getAttribute("data-src");
+    var list = src === "online" ? onlineResults
+             : src === "memory" ? memoryResults : localResults;
+    var f = list && list[+btn.getAttribute("data-idx")];
+    if(f) pickFood(f, 100);
+  });
+
+  function offFood(p){
+    var n = p.nutriments || {};
+    var kcal = n["energy-kcal_100g"];
+    if(kcal === undefined || kcal === null || !p.product_name) return null;
+    var brand = Array.isArray(p.brands) ? p.brands[0]
+      : (p.brands ? String(p.brands).split(",")[0] : "");
+    brand = brand ? String(brand).replace(/^[a-z]{2}:/,"").trim() : "";
+    var name = p.product_name + (brand ? " ("+brand+")" : "");
+    var food = {name:name, kcal:+kcal, protein:+(n.proteins_100g||0),
+      carbs:+(n.carbohydrates_100g||0), fat:+(n.fat_100g||0)};
+    var code = String(p.code||"").replace(/\D/g,"");
+    if(code.length >= 8) food.code = code;
+    return food;
+  }
+  function onlineSearch(){
+    var q = $("food-search").value.trim();
+    var st = $("search-status");
+    if(!q){ st.textContent = "Írj be egy étel- vagy terméknevet az online kereséshez."; st.className = "status"; return; }
+    st.textContent = "Keresés az interneten…"; st.className = "status";
+    var url = "https://search.openfoodfacts.org/search?q="+
+      encodeURIComponent(q)+"&page_size=24"+
+      "&fields=product_name,brands,nutriments,code";
+    fetch(url).then(function(res){
+      if(!res.ok) throw new Error("http "+res.status);
+      return res.json();
+    }).catch(function(){
+      var fallback = "https://world.openfoodfacts.org/cgi/search.pl?search_terms="+
+        encodeURIComponent(q)+"&search_simple=1&action=process&json=1&page_size=24&lc=hu"+
+        "&fields=product_name,brands,nutriments,code";
+      return fetch(fallback).then(function(res){
+        if(!res.ok) throw new Error("http "+res.status);
+        return res.json();
+      });
+    }).then(function(data){
+      onlineResults = (data.hits||data.products||[]).map(offFood).filter(Boolean).slice(0,20);
+      /* Amit egyszer online megtaláltál, azt megjegyezzük: legközelebb
+         gépeléskor felajánljuk, vonalkódja alapján is. */
+      onlineResults.forEach(function(f){ rememberFood(f, false); });
+      st.textContent = onlineResults.length
+        ? onlineResults.length+" online találat — megjegyeztük őket, legközelebb gépeléskor felajánljuk."
+        : "Online nem találtunk tápértékkel rendelkező terméket erre.";
+      renderSearchResults(q);
+    }).catch(function(){
+      st.textContent = "Az online keresés nem sikerült — ellenőrizd az internetkapcsolatot, vagy add meg kézzel.";
+      st.className = "status err";
+    });
+  }
+  $("online-search-btn").addEventListener("click", onlineSearch);
+
+  /* ---- Vonalkód ---- */
+  function barcodeLookup(code){
+    code = String(code||"").replace(/\D/g,"");
+    var st = $("barcode-status");
+    if(code.length < 8){
+      st.textContent = "Adj meg egy érvényes vonalkódot (legalább 8 számjegy).";
+      st.className = "status err"; return;
+    }
+    $("barcode-input").value = code;
+    var remembered = rememberedByBarcode(code);
+    if(remembered){
+      pendingBarcode = "";
+      st.textContent = "Emlékezetből töltöttük be, internetes keresés nélkül: "+remembered.name;
+      st.className = "status";
+      pickFood(remembered, 100);
+      return;
+    }
+    st.textContent = "Termék keresése az Open Food Facts adatbázisban…";
+    st.className = "status";
+    fetch("https://world.openfoodfacts.org/api/v2/product/"+code+
+      ".json?fields=product_name,brands,nutriments,code")
+    .then(function(res){
+      if(!res.ok && res.status !== 404) throw new Error("http "+res.status);
+      return res.json();
+    }).then(function(data){
+      var f = data && data.product ? offFood(data.product) : null;
+      if(f){
+        if(!f.code) f.code = code;
+        pendingBarcode = "";
+        st.textContent = "Megtaláltuk: "+f.name+" — a vonalkódot megjegyeztük, legközelebb emlékezetből jön.";
+        pickFood(f, 100);
+      } else if(data && data.product){
+        pendingBarcode = code;
+        st.textContent = "A termék szerepel az adatbázisban, de nincs hozzá tápérték — add meg kézzel a csomagolásról a „Kézi megadás” fülön, és a vonalkódhoz társítjuk.";
+        st.className = "status err";
+      } else {
+        pendingBarcode = code;
+        st.textContent = "Ez a vonalkód nincs benne az adatbázisban. Keresd név alapján, vagy add meg kézzel a „Kézi megadás” fülön — akkor a vonalkódhoz társítjuk, és legközelebb emlékezetből jön.";
+        st.className = "status err";
+      }
+    }).catch(function(){
+      st.textContent = "A keresés nem sikerült — ellenőrizd az internetkapcsolatot.";
+      st.className = "status err";
+    });
+  }
+  $("barcode-lookup").addEventListener("click", function(){
+    barcodeLookup($("barcode-input").value);
+  });
+  $("barcode-input").addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); barcodeLookup(this.value); }
+  });
+  $("barcode-input").addEventListener("input", function(){
+    var hit = rememberedByBarcode(this.value);
+    var st = $("barcode-status");
+    if(hit){
+      st.textContent = "Emlékezett termék: "+hit.name+" — a Keresés gombbal azonnal, internet nélkül betöltjük.";
+      st.className = "status";
+    }
+  });
+
+  var scanStream = null, scanTimer = null, zxingReader = null;
+  function stopScan(){
+    if(scanTimer){ clearInterval(scanTimer); scanTimer = null; }
+    if(scanStream){
+      scanStream.getTracks().forEach(function(t){ t.stop(); });
+      scanStream = null;
+    }
+    if(zxingReader){
+      try{ zxingReader.reset(); }catch(e){}
+      zxingReader = null;
+    }
+    var wrap = $("scanwrap");
+    if(wrap) wrap.hidden = true;
+    var stopBtn = $("scan-stop");
+    if(stopBtn) stopBtn.hidden = true;
+    var startBtn = $("scan-start");
+    if(startBtn) startBtn.hidden = false;
+  }
+  function onScanned(code){
+    stopScan();
+    barcodeLookup(code);
+  }
+  $("scan-stop").addEventListener("click", stopScan);
+  $("scan-start").addEventListener("click", function(){
+    var st = $("barcode-status");
+    st.className = "status";
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      st.textContent = "Ebben a böngészőben nem érhető el a kamera — írd be kézzel a vonalkódot.";
+      st.className = "status err"; return;
+    }
+    $("scanwrap").hidden = false;
+    $("scan-start").hidden = true;
+    $("scan-stop").hidden = false;
+    st.textContent = "Tartsd a vonalkódot a kamera elé…";
+    if("BarcodeDetector" in window){
+      var detector;
+      try{
+        detector = new window.BarcodeDetector({
+          formats:["ean_13","ean_8","upc_a","upc_e","code_128","code_39"]});
+      }catch(e){ detector = new window.BarcodeDetector(); }
+      navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})
+      .then(function(stream){
+        scanStream = stream;
+        var video = $("scan-video");
+        video.srcObject = stream;
+        return video.play();
+      }).then(function(){
+        scanTimer = setInterval(function(){
+          detector.detect($("scan-video")).then(function(codes){
+            if(codes && codes.length && codes[0].rawValue) onScanned(codes[0].rawValue);
+          }).catch(function(){});
+        }, 400);
+      }).catch(function(){
+        stopScan();
+        st.textContent = "Nem kaptunk kameraengedélyt — engedélyezd a böngészőben, vagy írd be kézzel a vonalkódot.";
+        st.className = "status err";
+      });
+    } else if(window.ZXing && window.ZXing.BrowserMultiFormatReader){
+      zxingReader = new window.ZXing.BrowserMultiFormatReader();
+      zxingReader.decodeFromVideoDevice(undefined, "scan-video", function(result){
+        if(result) onScanned(result.getText());
+      }).catch(function(){
+        stopScan();
+        st.textContent = "Nem kaptunk kameraengedélyt — engedélyezd a böngészőben, vagy írd be kézzel a vonalkódot.";
+        st.className = "status err";
+      });
+    } else {
+      stopScan();
+      st.textContent = "A kamerás olvasás ebben a böngészőben nem támogatott — írd be kézzel a vonalkódot.";
+      st.className = "status err";
+    }
+  });
+  $("scan-photo").addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    this.value = "";
+    if(!file) return;
+    var st = $("barcode-status");
+    st.textContent = "Vonalkód olvasása a fotóról…"; st.className = "status";
+    var url = URL.createObjectURL(file);
+    function fail(){
+      URL.revokeObjectURL(url);
+      st.textContent = "A fotóról nem sikerült vonalkódot olvasni — próbáld élesebb, közeli képpel, vagy írd be kézzel.";
+      st.className = "status err";
+    }
+    if(window.ZXing && window.ZXing.BrowserMultiFormatReader){
+      var reader = new window.ZXing.BrowserMultiFormatReader();
+      reader.decodeFromImageUrl(url).then(function(result){
+        URL.revokeObjectURL(url);
+        barcodeLookup(result.getText());
+      }).catch(fail);
+    } else if("BarcodeDetector" in window && window.createImageBitmap){
+      createImageBitmap(file).then(function(bitmap){
+        return new window.BarcodeDetector().detect(bitmap);
+      }).then(function(codes){
+        URL.revokeObjectURL(url);
+        if(codes && codes.length) barcodeLookup(codes[0].rawValue);
+        else fail();
+      }).catch(fail);
+    } else {
+      URL.revokeObjectURL(url);
+      st.textContent = "A fotós olvasás ebben a böngészőben nem támogatott — írd be kézzel a vonalkódot.";
+      st.className = "status err";
+    }
+  });
+
+  /* ---- Kézi megadás és kiválasztott étel ---- */
+  function parseNum(v){
+    var n = parseFloat(String(v).replace(",","."));
+    return isNaN(n) ? null : n;
+  }
+  $("manual-pick").addEventListener("click", function(){
+    var name = $("man-name").value.trim();
+    var kcal = parseNum($("man-kcal").value);
+    var st = $("manual-status");
+    if(!name || kcal === null){
+      st.textContent = "Add meg legalább az étel nevét és a kalóriát 100 grammra.";
+      st.className = "status err"; return;
+    }
+    st.textContent = pendingBarcode
+      ? "A megadott ételt a "+pendingBarcode+" vonalkódhoz társítjuk, így legközelebb emlékezetből jön."
+      : "";
+    st.className = "status";
+    var manualFood = {name:name, kcal:kcal,
+      protein:parseNum($("man-protein").value)||0,
+      carbs:parseNum($("man-carbs").value)||0,
+      fat:parseNum($("man-fat").value)||0};
+    if(pendingBarcode) manualFood.code = pendingBarcode;
+    pendingBarcode = "";
+    pickFood(manualFood, 100);
+  });
+
+  function pickFood(f, amount){
+    /* Minden kiválasztott ételt megjegyzünk (vonalkóddal együtt, ha van),
+       hogy legközelebb gépeléskor felajánlhassuk. */
+    pickedFood = rememberFood(f, !editingId) || f;
+    $("picked").hidden = false;
+    $("picked-name").textContent = pickedFood.name;
+    $("picked-detail").textContent = "100 g-ban: "+fmt(pickedFood.kcal)+" kcal · fehérje "+
+      fmt1(pickedFood.protein)+" g · szénhidrát "+fmt1(pickedFood.carbs)+" g · zsír "+
+      fmt1(pickedFood.fat)+" g"+
+      (pickedFood.code ? " · vonalkód: "+pickedFood.code+" (megjegyezve)" : "");
+    $("picked-amount").value = amount || 100;
+    updatePickedCalc();
+    $("picked").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+  function updatePickedCalc(){
+    if(!pickedFood) return;
+    var amount = parseNum($("picked-amount").value) || 0;
+    var f = amount/100;
+    $("picked-calc").textContent = fmt(amount)+" g = "+fmt(f*pickedFood.kcal)+
+      " kcal · fehérje "+fmt1(f*pickedFood.protein)+" g · szénhidrát "+
+      fmt1(f*pickedFood.carbs)+" g · zsír "+fmt1(f*pickedFood.fat)+" g";
+  }
+  $("picked-amount").addEventListener("input", updatePickedCalc);
+  Array.prototype.forEach.call(document.querySelectorAll(".chip[data-amount]"), function(chip){
+    chip.addEventListener("click", function(){
+      $("picked-amount").value = chip.getAttribute("data-amount");
+      updatePickedCalc();
+    });
+  });
+  $("picked-add").addEventListener("click", function(){
+    if(!pickedFood) return;
+    var amount = parseNum($("picked-amount").value);
+    if(!amount || amount <= 0){
+      $("picked-calc").textContent = "Adj meg egy 0-nál nagyobb mennyiséget grammban.";
+      return;
+    }
+    var rec = dayRecord();
+    rememberFood(pickedFood, true);
+    var entry = {id: editingId || (Date.now()+"-"+Math.random().toString(36).slice(2,7)),
+      meal:addMeal, name:pickedFood.name, amount:amount,
+      kcal:pickedFood.kcal, protein:pickedFood.protein,
+      carbs:pickedFood.carbs, fat:pickedFood.fat};
+    if(pickedFood.code) entry.code = pickedFood.code;
+    if(editingId){
+      rec.entries = rec.entries.map(function(e){
+        return String(e.id) === String(editingId) ? entry : e;
+      });
+    } else {
+      rec.entries.push(entry);
+    }
+    saveDiary();
+    closeAdd();
+    render();
+    var sec = $("diary");
+    if(sec) sec.scrollIntoView({behavior:"smooth", block:"start"});
+  });
+
+  /* ---- Beágyazás ---- */
+  function embedCode(){
+    var url = $("embed-url").value.trim() || "https://a-te-weboldalad.hu/kaloria-kalkulator.html";
+    return '<iframe src="'+url+'" width="100%" height="1600" '+
+      'style="border:0;border-radius:16px" loading="lazy" allow="camera" '+
+      'title="Kalória kalkulátor és étrend"></iframe>';
+  }
+  function refreshEmbed(){ $("embed-code").value = embedCode(); }
+  $("embed-url").addEventListener("input", refreshEmbed);
+
+  $("copy-btn").addEventListener("click", function(){
+    var code = $("embed-code");
+    function done(){ $("embed-msg").textContent = "A beágyazó kód a vágólapra került."; }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(code.value).then(done, function(){
+        code.select(); document.execCommand("copy"); done();
+      });
+    } else { code.select(); document.execCommand("copy"); done(); }
+  });
+
+  $("download-btn").addEventListener("click", function(){
+    var clone = document.documentElement.cloneNode(true);
+    /* A jelenlegi beállításokat írjuk a fájlba alapértékként */
+    var vals = {weight:state.weight, target:state.target, height:state.height, age:state.age};
+    Object.keys(vals).forEach(function(id){
+      var el = clone.querySelector("#"+id);
+      if(el) el.setAttribute("value", vals[id]);
+      var rg = clone.querySelector("#"+id+"-range");
+      if(rg) rg.setAttribute("value", vals[id]);
+    });
+    var msg = clone.querySelector("#embed-msg");
+    if(msg) msg.textContent = "";
+    var sheet = clone.querySelector("#add-backdrop");
+    if(sheet) sheet.setAttribute("hidden","");
+    var mealsBox = clone.querySelector("#meal-sections");
+    if(mealsBox) mealsBox.innerHTML = "";
+    var searchBox = clone.querySelector("#search-results");
+    if(searchBox) searchBox.innerHTML = "";
+    var html = "<!doctype html>\n" + clone.outerHTML;
+    var blob = new Blob([html], {type:"text/html;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "kaloria-kalkulator.html";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    $("embed-msg").textContent = "Letöltve: kaloria-kalkulator.html — töltsd fel a tárhelyedre, és a fenti kóddal ágyazhatod be.";
+  });
+
+  $("reset-btn").addEventListener("click", function(){
+    state = JSON.parse(JSON.stringify(DEFAULTS));
+    try{ localStorage.removeItem(LS_KEY); }catch(e){}
+    applyState(); save(); render();
+    $("embed-msg").textContent = "A beállítások visszaálltak az alapértékekre.";
+  });
+
+  applyState();
+  refreshEmbed();
+  render();
+})();
+</script>
+</body>
+</html>
